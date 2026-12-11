@@ -4,6 +4,8 @@ Plateforme e-commerce en microservices pour la coopérative des commerçants
 d’Adjamé (Abidjan). Le dépôt contient quatre API FastAPI, une SPA React/TypeScript,
 une passerelle Nginx, PostgreSQL, Redis, RabbitMQ et une pile Zabbix facultative.
 
+**Dépôt public : <https://github.com/king66-22/MarcheCi>**
+
 ## Architecture
 
 ```
@@ -285,3 +287,4 @@ build réussit et `npm run lint` termine sans avertissement.
 - [Réseaux et communications](docs/architecture/04-reseaux-et-communications.md)
 - [Rapport de test de charge](docs/reports/rapport_test_charge.md)
 - [Dossier technique (PDF)](docs/reports/Dossier_technique_MarcheCI.pdf)
+- [Diaporama de présentation (PPTX)](docs/reports/Diaporama_MarcheCI.pptx)

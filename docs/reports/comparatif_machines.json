@@ -6,23 +6,23 @@
     "ramp_s": 20,
     "hold_s": 40,
     "total": {
-      "requetes": 2268,
-      "debit_rps": 32,
-      "p95_ms": 672,
+      "requetes": 2487,
+      "debit_rps": 35.4,
+      "p95_ms": 382,
       "rate_checks": 1,
-      "duree_ms_total": 1227
+      "duree_ms_total": 1117
     },
     "cache_redis": {
-      "p50_ms": 132,
-      "p95_ms": 653,
-      "max_ms": 892,
-      "requetes": 1591
+      "p50_ms": 51,
+      "p95_ms": 357,
+      "max_ms": 796,
+      "requetes": 1731
     },
     "db_postgres": {
-      "p50_ms": 196,
-      "p95_ms": 697,
-      "max_ms": 910,
-      "requetes": 677
+      "p50_ms": 79,
+      "p95_ms": 428,
+      "max_ms": 828,
+      "requetes": 756
     },
     "erreurs": {
       "cache": 0,
@@ -36,23 +36,23 @@
     "ramp_s": 20,
     "hold_s": 40,
     "total": {
-      "requetes": 2664,
-      "debit_rps": 37.8,
-      "p95_ms": 89,
+      "requetes": 2628,
+      "debit_rps": 37.3,
+      "p95_ms": 219,
       "rate_checks": 1,
-      "duree_ms_total": 1042
+      "duree_ms_total": 1059
     },
     "cache_redis": {
-      "p50_ms": 26,
-      "p95_ms": 71,
-      "max_ms": 346,
-      "requetes": 1852
+      "p50_ms": 25,
+      "p95_ms": 192,
+      "max_ms": 676,
+      "requetes": 1846
     },
     "db_postgres": {
-      "p50_ms": 43,
-      "p95_ms": 115,
-      "max_ms": 493,
-      "requetes": 812
+      "p50_ms": 42,
+      "p95_ms": 278,
+      "max_ms": 960,
+      "requetes": 782
     },
     "erreurs": {
       "cache": 0,

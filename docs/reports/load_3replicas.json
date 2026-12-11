@@ -5,23 +5,23 @@
   "ramp_s": 20,
   "hold_s": 40,
   "total": {
-    "requetes": 2664,
-    "debit_rps": 37.8,
-    "p95_ms": 89,
+    "requetes": 2628,
+    "debit_rps": 37.3,
+    "p95_ms": 219,
     "rate_checks": 1,
-    "duree_ms_total": 1042
+    "duree_ms_total": 1059
   },
   "cache_redis": {
-    "p50_ms": 26,
-    "p95_ms": 71,
-    "max_ms": 346,
-    "requetes": 1852
+    "p50_ms": 25,
+    "p95_ms": 192,
+    "max_ms": 676,
+    "requetes": 1846
   },
   "db_postgres": {
-    "p50_ms": 43,
-    "p95_ms": 115,
-    "max_ms": 493,
-    "requetes": 812
+    "p50_ms": 42,
+    "p95_ms": 278,
+    "max_ms": 960,
+    "requetes": 782
   },
   "erreurs": {
     "cache": 0,

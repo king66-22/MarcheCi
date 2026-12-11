@@ -24,30 +24,30 @@ L'orchestrateur `tests/load/orchestrateur.py` applique `docker compose up -d
 
 | Indicateur | 1 réplique | 3 répliques | Écart |
 | --- | ---: | ---: | ---: |
-| Requêtes totales | 2 268 | 2 664 | +17 % |
-| Débit (requêtes/s) | 32,0 | 37,8 | +18 % |
-| p95 global (ms) | 672 | 89 | −87 % |
-| p95 cache Redis (ms) | 653 | 71 | −89 % |
-| p95 PostgreSQL (ms) | 697 | 115 | −83 % |
+| Requêtes totales | 2 487 | 2 628 | +6 % |
+| Débit (requêtes/s) | 35,4 | 37,3 | +5 % |
+| p95 global (ms) | 382 | 219 | −43 % |
+| p95 cache Redis (ms) | 357 | 192 | −46 % |
+| p95 PostgreSQL (ms) | 428 | 278 | −35 % |
 | Erreurs | 0 | 0 | — |
 
 ### Détail par chemin
 
 | Chemin | Requêtes | p50 (ms) | p95 (ms) | Max (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| Cache Redis — 1 réplique | 1 591 | 132 | 653 | 892 |
-| Cache Redis — 3 répliques | 1 852 | 26 | 71 | 346 |
-| PostgreSQL — 1 réplique | 677 | 196 | 697 | 910 |
-| PostgreSQL — 3 répliques | 812 | 43 | 115 | 493 |
+| Cache Redis — 1 réplique | 1 731 | 51 | 357 | 796 |
+| Cache Redis — 3 répliques | 1 846 | 25 | 192 | 676 |
+| PostgreSQL — 1 réplique | 756 | 79 | 428 | 828 |
+| PostgreSQL — 3 répliques | 782 | 42 | 278 | 960 |
 
 ## 4. Analyse
 
 - Les deux configurations respectent les seuils : le p95 du chemin cache reste
   sous 800 ms et celui du chemin base sous 1 500 ms.
-- La répartition sur trois répliques divise le p95 global par plus de sept et
-  absorbe 18 % de requêtes supplémentaires sur la même fenêtre de test.
-- Les deux chemins progressent : la latence du cache chute de 89 %, celle de la
-  base de 83 %. Le gain ne provient donc pas uniquement du cache mais bien de la
+- La répartition sur trois répliques réduit le p95 global de 43 % et absorbe
+  6 % de requêtes supplémentaires sur la même fenêtre de test.
+- Les deux chemins progressent : la latence du cache chute de 46 %, celle de la
+  base de 35 %. Le gain ne provient donc pas uniquement du cache mais bien de la
   parallélisation du traitement applicatif.
 - Aucune erreur HTTP n'a été enregistrée dans les deux configurations.
 
@@ -85,7 +85,7 @@ Les résultats bruts sont écrits dans `docs/reports/load_1replica.json`,
 | Processeur | Intel Core i7-10510U (4 cœurs / 8 threads) |
 | Mémoire allouée à Docker | 8 Go |
 | Système | Windows, Docker Desktop |
-| Date de l'exécution | 11 novembre 2026 |
+| Date de l'exécution | 11 décembre 2026 |
 
 Les valeurs restent dépendantes de la machine hôte : elles servent à comparer
 les deux configurations entre elles, pas à établir une capacité absolue.

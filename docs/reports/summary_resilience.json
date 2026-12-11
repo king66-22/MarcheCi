@@ -1,12 +1,12 @@
 {
   "scenario": "resilience_incident_commandes",
   "catalogue": {
-    "requetes": 305,
+    "requetes": 277,
     "erreurs": 0,
-    "p95_ms": 243
+    "p95_ms": 137
   },
   "commandes": {
-    "ok_200": 141,
+    "ok_200": 113,
     "panne_propre_json": 164,
     "panne_sale": 0
   }
