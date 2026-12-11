@@ -288,4 +288,4 @@ build réussit et `npm run lint` termine sans avertissement.
 - [Rapport de test de charge](docs/reports/rapport_test_charge.md)
 - [Dossier technique (PDF)](docs/reports/Dossier_technique_MarcheCI.pdf)
 - [Diaporama de présentation (PPTX)](docs/reports/Diaporama_MarcheCI.pptx)
-- [Document de présentation pour l’examinateur (PDF, 24 pages)](docs/reports/Document_presentation_MarcheCI.pdf)
+- [Document de présentation (PDF, 21 pages)](docs/reports/Document_presentation_MarcheCI.pdf)
