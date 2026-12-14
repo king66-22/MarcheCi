@@ -25,6 +25,7 @@ services:
     networks: [monitoring]
     secrets: [zabbix_db_password]
     mem_limit: 384m
+    cpus: "0.50"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U zabbix"]
       interval: 5s
@@ -49,6 +50,7 @@ services:
     command: ["export POSTGRES_PASSWORD=\"$(cat /run/secrets/zabbix_db_password)\"; exec /usr/bin/docker-entrypoint.sh /usr/sbin/zabbix_server --foreground -c /etc/zabbix/zabbix_server.conf"]
     secrets: [zabbix_db_password]
     mem_limit: 384m
+    cpus: "0.50"
     depends_on:
       zabbix-db: { condition: service_healthy }
     restart: unless-stopped
@@ -69,6 +71,7 @@ services:
     networks:
       - monitoring
     mem_limit: 256m
+    cpus: "0.25"
     depends_on:
       zabbix-db: { condition: service_healthy }
       zabbix-server: { condition: service_started }
@@ -85,6 +88,7 @@ services:
       ZBX_ACTIVE_ALLOW: "true"
     networks: [monitoring]
     mem_limit: 64m
+    cpus: "0.10"
     depends_on:
       zabbix-server: { condition: service_started }
     restart: unless-stopped

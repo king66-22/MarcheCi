@@ -89,3 +89,23 @@ Les résultats bruts sont écrits dans `docs/reports/load_1replica.json`,
 
 Les valeurs restent dépendantes de la machine hôte : elles servent à comparer
 les deux configurations entre elles, pas à établir une capacité absolue.
+
+## 8. Revalidation avec plafonds CPU (14 décembre 2026)
+
+Les plafonds CPU du Compose ont été appliqués après la mesure de référence.
+Une revalidation a été exécutée sur le même poste, avec le Catalogue limité à
+2,0 CPU et les autres API à 0,50 CPU, pour vérifier que les seuils restent
+respectés.
+
+| Indicateur | 1 réplique | 3 répliques | Seuil |
+| --- | ---: | ---: | --- |
+| Requêtes totales | 2 550 | 2 679 | — |
+| Débit (requêtes/s) | 36,3 | 38,0 | — |
+| p95 global (ms) | 264 | 111 | — |
+| p95 cache Redis (ms) | 249 | 98 | < 800 |
+| p95 PostgreSQL (ms) | 287 | 143 | < 1 500 |
+| Checks réussis | 99,8 % | 100 % | > 99 % |
+| Erreurs | 0 | 0 | — |
+
+Les deux configurations restent sous les seuils : les plafonds sont des
+maxima, pas des réservations, et ne brident pas la charge de référence.

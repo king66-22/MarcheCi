@@ -7,8 +7,8 @@
 #   * 1 serveur PostgreSQL + 4 bases logiques (budget mémoire VM 4 Go)
 #   * Redis cache 60 s sur la liste produits
 #   * RabbitMQ durable : queue order.created + DLQ order.created.dlq
-#   * réseaux séparés front / back ; SEULE la gateway expose un port (80)
-#   * aucune donnée (DB, cache, broker) n'est exposée publiquement
+#   * réseaux séparés front / back ; seule la gateway est exposée publiquement
+#   * PostgreSQL et Redis restent internes ; l'UI RabbitMQ écoute sur 127.0.0.1
 # ============================================================
 
 name: marcheci
@@ -41,13 +41,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
-    # Accès local pour pgAdmin/psql : la publication reste limitée à la boucle
-    # locale (127.0.0.1), jamais au réseau. Aucun port n'est ouvert publiquement.
-    ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    # Aucun port publié : les quatre bases restent accessibles uniquement par
+    # le réseau back. Pour psql : docker compose exec postgres psql -U admin_svc ...
     networks: [back]
     secrets: [postgres_owner_password, catalogue_db_password, commandes_db_password, utilisateurs_db_password, notifications_db_password]
     mem_limit: 384m
+    cpus: "0.50"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_OWNER_USER}"]
       interval: 5s
@@ -60,6 +59,7 @@ services:
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     networks: [back]
     mem_limit: 160m
+    cpus: "0.10"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -81,12 +81,15 @@ services:
     ports:
       - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     networks: [back]
-    mem_limit: 256m
+    mem_limit: 384m
+    cpus: "1.0"
+    # nc vérifie les deux écouteurs (AMQP et management) sans lancer un nœud
+    # Erlang auxiliaire, coûteux sous quota CPU. Détection en ~5 s.
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5672 && nc -z 127.0.0.1 15672"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
       start_period: 30s
     restart: unless-stopped
 
@@ -111,6 +114,9 @@ services:
       redis: { condition: service_healthy }
     restart: "no"
     mem_limit: 224m
+    cpus: "0.50"
+    healthcheck:
+      disable: true
 
   migrate-utilisateurs:
     build: services/utilisateurs
@@ -131,6 +137,9 @@ services:
       redis: { condition: service_healthy }
     restart: "no"
     mem_limit: 224m
+    cpus: "0.50"
+    healthcheck:
+      disable: true
 
   migrate-commandes:
     build: services/commandes
@@ -157,6 +166,9 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
     mem_limit: 224m
+    cpus: "0.50"
+    healthcheck:
+      disable: true
 
   migrate-notifications:
     build: services/notifications
@@ -179,6 +191,9 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
     mem_limit: 224m
+    cpus: "0.50"
+    healthcheck:
+      disable: true
 
   # ---------------- Amorçage des comptes (one-shot, idempotent) ----------------
   bootstrap:
@@ -186,6 +201,7 @@ services:
     command: ["python", "/scripts/init_admins.py"]
     environment:
       <<: *env-utilisateurs
+      PYTHONUNBUFFERED: "1"
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD_FILE: /run/secrets/admin_password
       SVC_COMMANDES_EMAIL: ${SVC_COMMANDES_EMAIL}
@@ -198,6 +214,12 @@ services:
       migrate-utilisateurs: { condition: service_completed_successfully }
     restart: "no"
     mem_limit: 224m
+    cpus: "0.50"
+    # One-shot : il exécute init_admins.py, pas le serveur HTTP de l'image.
+    # Sans cette ligne, le HEALTHCHECK hérité de services/utilisateurs échoue
+    # indéfiniment et `docker compose up --wait` ne rend jamais la main.
+    healthcheck:
+      disable: true
 
   # ---------------- Microservices (réseaux front + back) ----------------
   catalogue:
@@ -212,6 +234,15 @@ services:
       migrate-catalogue: { condition: service_completed_successfully }
     restart: unless-stopped
     mem_limit: 224m
+    cpus: "2.0"
+    # Sonde toutes les 5 s : le chaînage catalogue -> utilisateurs ->
+    # commandes -> gateway gagne plusieurs dizaines de secondes au démarrage.
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; u=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if u.status == 200 else 1)\""]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 10s
     # PAS de ports publiés et PAS de container_name : indispensable pour
     # `docker compose up -d --scale catalogue=3` (DNS round-robin via Nginx).
     # Pas de deploy.replicas : c'est --scale qui fait foi.
@@ -229,6 +260,15 @@ services:
       utilisateurs: { condition: service_healthy }
     restart: unless-stopped
     mem_limit: 224m
+    cpus: "0.50"
+    # Sonde toutes les 5 s : le chaînage catalogue -> utilisateurs ->
+    # commandes -> gateway gagne plusieurs dizaines de secondes au démarrage.
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; u=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if u.status == 200 else 1)\""]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 10s
 
   utilisateurs:
     image: marcheci/utilisateurs
@@ -239,6 +279,15 @@ services:
       bootstrap: { condition: service_completed_successfully }
     restart: unless-stopped
     mem_limit: 224m
+    cpus: "0.50"
+    # Sonde toutes les 5 s : le chaînage catalogue -> utilisateurs ->
+    # commandes -> gateway gagne plusieurs dizaines de secondes au démarrage.
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; u=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if u.status == 200 else 1)\""]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 10s
 
   notifications:
     image: marcheci/notifications
@@ -251,6 +300,15 @@ services:
       postgres: { condition: service_healthy }
     restart: unless-stopped
     mem_limit: 224m
+    cpus: "0.50"
+    # Sonde toutes les 5 s : le chaînage catalogue -> utilisateurs ->
+    # commandes -> gateway gagne plusieurs dizaines de secondes au démarrage.
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; u=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if u.status == 200 else 1)\""]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 10s
 
   # ---------------- Gateway (SEUL service exposé) ----------------
   gateway:
@@ -269,6 +327,13 @@ services:
       notifications: { condition: service_healthy }
     restart: unless-stopped
     mem_limit: 64m
+    cpus: "0.25"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
 
 networks:
   front:

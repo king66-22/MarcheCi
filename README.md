@@ -151,12 +151,16 @@ dépôt, ou remplacez les valeurs `CHANGE_ME` avant le premier démarrage.
 
 ## Accès API
 
-Les documentations OpenAPI sont accessibles via la gateway :
+Les spécifications OpenAPI sont accessibles via la gateway :
 
-- `/docs/catalogue/`
-- `/docs/commandes/`
-- `/docs/utilisateurs/`
-- `/docs/notifications/`
+- `/api/catalogue/openapi.json`
+- `/api/commandes/openapi.json`
+- `/api/utilisateurs/openapi.json`
+- `/api/notifications/openapi.json`
+
+La spécification consolidée et les exemples d’appels sont dans
+[`docs/specifications-api.md`](docs/specifications-api.md). Les anciennes URL
+`/docs/<service>/` redirigent vers le JSON correspondant.
 
 Routes principales :
 
@@ -174,20 +178,23 @@ indisponibles. Catalogue traite Redis comme un cache facultatif et signale son
 
 ## Outils de diagnostic (accès local)
 
-Deux ports sont publiés, uniquement sur la boucle locale de la machine
-(`127.0.0.1`) : ils ne sont jamais joignables depuis le réseau ou Internet.
+Un seul port de diagnostic est publié, uniquement sur la boucle locale
+(`127.0.0.1`) : l'interface RabbitMQ. PostgreSQL n'est pas publié sur l'hôte ;
+les quatre bases restent accessibles par le réseau Docker `back`.
 
-| Outil | Adresse | Identifiants |
+| Outil | Accès | Identifiants |
 | --- | --- | --- |
-| PostgreSQL (pgAdmin 4, DBeaver, psql) | `127.0.0.1:5432` | un utilisateur par base : `cat_svc`, `cmd_svc`, `usr_svc`, `ntf_svc` (mots de passe dans `secrets/*_db_password.secret`) |
+| PostgreSQL | `docker compose exec postgres psql -U admin_svc -d marcheci_catalogue` | un utilisateur par base : `cat_svc`, `cmd_svc`, `usr_svc`, `ntf_svc` (mots de passe dans `secrets/*_db_password.secret`) |
 | Interface RabbitMQ | http://127.0.0.1:15672 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` de `.env` |
 
 Bases disponibles sur le même serveur : `marcheci_catalogue`,
 `marcheci_commandes`, `marcheci_utilisateurs`, `marcheci_notifications`.
 Pour un compte ayant accès à tout, utiliser le superutilisateur
 `POSTGRES_OWNER_USER` et son mot de passe `secrets/postgres_owner_password.secret`.
-Les numéros de port hôte se changent dans `.env` (`POSTGRES_HOST_PORT`,
-`RABBITMQ_MANAGEMENT_PORT`).
+Le port de l'interface RabbitMQ se change dans `.env`
+(`RABBITMQ_MANAGEMENT_PORT`). Pour une interface graphique, utiliser un client
+lancé dans le réseau Docker ou `docker compose exec` ; aucun port PostgreSQL
+n'est publié.
 
 ## Publication temporaire (Cloudflare Tunnel)
 
@@ -278,6 +285,29 @@ build réussit et `npm run lint` termine sans avertissement.
   Catalogue (`06_problem_actif_dashboard.jpeg`,
   `06_problem_actif_catalogue.jpeg`) et résolution automatique au redémarrage
   (`06_problems_resolus_auto.jpeg`).
+
+## Conformité (mesures du 14 décembre 2026)
+
+Pile arrêtée puis relancée par `docker compose down` / `docker compose up -d --wait`.
+Les valeurs ci-dessous sont celles observées après les corrections.
+
+| Exigence | Preuve |
+| --- | --- |
+| API REST documentées | `docs/specifications-api.md` ; OpenAPI exposé par chaque service (`/docs`, `/openapi.json`). |
+| Langage et modèle par service | Quatre services Python/FastAPI, SPA React/Vite, gateway Nginx (voir `docs/architecture/`). |
+| Réseaux front/back | `front` : gateway ; `back` : API, PostgreSQL, Redis, RabbitMQ. |
+| `/health` avec dépendances | Catalogue `database`+`cache` ; Commandes `database`+`rabbitmq`+`catalogue` ; Notifications `database`+`rabbitmq`+`consumer` ; Utilisateurs `database`. |
+| Dockerfile < 200 Mo | 190, 169, 159, 156 et 74,3 Mo. |
+| Cache Redis 60 s | TTL mesuré à 55–60 s sur les clés `products:list:*`. |
+| `depends_on` avec santé | `service_healthy` pour PostgreSQL, Redis, RabbitMQ et les API ; `service_completed_successfully` pour migrations et bootstrap. |
+| k6 1 vs 3 répliques | `docs/reports/load_1replica.json`, `load_3replicas.json` et `rapport_test_charge.md` ; revalidation du 14 décembre : p95 264 ms à 1 réplique, 111 ms à 3, 0 erreur. |
+| Arrêt de Commandes | 277 requêtes Catalogue, 0 erreur, p95 137 ms (`resilience.json`). |
+| Zabbix Agent 2 + HTTP agent | Cinq sondes HTTP et `agent.ping` (`monitoring/zabbix/provisioning.py`). |
+| Une base par service, aucun port publié | Quatre bases, quatre comptes ; `docker compose exec postgres psql -U admin_svc -d marcheci_catalogue`. |
+| Démarrage < 2 min | 81,3 s et 107,3 s mesurés lors de deux démarrages à froid ; 13 services sains ou terminés avec le code 0. |
+| Secrets hors Git | `.env`, `secrets/` et `.venv/` ignorés ; `git ls-files` n’en retourne aucun. |
+| Logs stdout JSON | Quatre API et accès Nginx en JSON sur stdout. |
+| Limites CPU et mémoire | 13 services avec `cpus` et `mem_limit` (0,10 à 2,0 CPU ; 64 à 384 Mo). |
 
 ## Documentation technique
 
